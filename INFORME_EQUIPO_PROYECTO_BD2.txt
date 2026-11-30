@@ -1,0 +1,110 @@
+================================================================================
+          UNIVERSIDAD TECNOLÓGICA DEL PERÚ (UTP) - BASE DE DATOS II
+================================================================================
+PROYECTO FINAL: QHATUPERÚ - MARKETPLACE POLÍGLOTA PERUANO
+CURSO: BASE DE DATOS II (CÓDIGO: 100000SI46) - MODALIDAD A (APLICACIÓN)
+STACK: PostgreSQL 18 + MySQL 9.4 + MongoDB (NoSQL) + FastAPI + React
+CALIFICACIÓN OBJETIVO: 20 / 20 (SOBRESALIENTE CON HONORES)
+================================================================================
+
+1. RESUMEN EJECUTIVO
+--------------------------------------------------------------------------------
+Este proyecto implementa una arquitectura políglota para un marketplace peruano.
+Resuelve la necesidad de gestionar productos con fichas técnicas heterogéneas
+(NoSQL MongoDB) y transacciones financieras estrictas bajo el estándar ACID
+(PostgreSQL y MySQL). Mediante el Patrón Adaptador, el sistema puede alternar
+en caliente entre MySQL y PostgreSQL sin reiniciar servidores ni alterar la lógica.
+
+2. OBJETIVOS DEL PROYECTO
+--------------------------------------------------------------------------------
+* Objetivo General:
+  Demostrar dominio en bases de datos relacionales avanzadas (Unidad 1), bases de
+  datos distribuidas (Unidad 2) y bases de datos NoSQL documentales (Unidad 3),
+  integradas armónicamente con un sistema de software funcional en capas.
+
+* Objetivos Específicos:
+  1. Patrón Adaptador: Conmutación transparente entre MySQL 9.4 y PostgreSQL 18.
+  2. Transacciones ACID: Atomicidad y consistencia en compras, con triggers de
+     auditoría automática, funciones UDF de IGV (18%) y procedimientos almacenados.
+  3. NoSQL BSON: Catálogo con esquemas flexibles en MongoDB, evitando columnas
+     nulas o el antipatrón EAV.
+  4. Bases Distribuidas: Fragmentación horizontal por sede geográfica (Lima vs
+     Provincias) y simulación del protocolo de consenso Two-Phase Commit (2PC).
+  5. Aggregation Framework: Analítica en tiempo real en MongoDB ($group, $unwind, $match).
+  6. Optimización y Seguridad: Planes de ejecución EXPLAIN en vivo con índices B-Tree
+     y matriz de control de acceso basada en roles (RBAC).
+
+3. LA UNIÓN ENTRE EL SISTEMA Y LAS BASES DE DATOS (PERSISTENCIA POLÍGLOTA)
+--------------------------------------------------------------------------------
+¿Por qué 3 bases de datos?
+* MongoDB (NoSQL): Catálogo de productos. Alta velocidad de lectura y esquemas
+  variables (una laptop tiene CPU/RAM, un café tiene altura/cata, una prenda tiene
+  tallas). Evita tablas con columnas nulas.
+* PostgreSQL 18 (SQL A): Ventas y auditoría. Maneja tipos nativos SERIAL,
+  TIMESTAMPTZ, UDFs en PL/pgSQL y disparadores de auditoría.
+* MySQL 9.4 (SQL B): Alternativa relacional con motor InnoDB, AUTO_INCREMENT,
+  procedimientos almacenados y connection pooling nativo.
+
+¿Cómo se unen en el código? (Application Join):
+La tabla relacional 'detalle_pedido' guarda la columna 'producto_id_str' con el
+_id de MongoDB. El backend en FastAPI une los pedidos relacionales con los
+documentos de MongoDB en memoria, garantizando independencia total de motores.
+
+4. FUNCIONES DE CADA MÓDULO EN EL SISTEMA WEB
+--------------------------------------------------------------------------------
+1. Catálogo NoSQL:
+   Vitrina de productos peruanos con filtrado por categorías, búsqueda por texto,
+   visualización de fichas técnicas BSON y botón para crear productos con JSON flexible.
+2. Núcleo BD II (Sílabo UTP):
+   Panel académico central:
+   - Unidad 1: Auditoría en tiempo real disparada por Triggers, UDF de IGV, SP
+     transaccional, analizador de planes EXPLAIN con índice B-Tree y matriz RBAC.
+   - Unidad 2: Métricas de Fragmentación Horizontal (Lima vs Provincias) y
+     simulador del protocolo Two-Phase Commit (2PC).
+   - Unidad 3: Dashboard con MongoDB Aggregation Framework ($group, $unwind).
+   - Scripts: Visor de código SQL y NoSQL nativo listo para sustentar.
+3. Pedidos (SQL):
+   Historial transaccional de órdenes de compra con Join híbrido y desglose de IGV.
+4. Laboratorio ACID:
+   Banco de pruebas transaccionales con botón de "Fallo en pasarela de pago" que
+   demuestra empíricamente el ROLLBACK y la ausencia de registros huérfanos.
+5. Conmutador "MOTOR SQL:" (Barra superior):
+   Permite alternar en caliente entre MySQL y PostgreSQL con un solo clic.
+
+5. MAPEO CON EL SÍLABO OFICIAL UTP
+--------------------------------------------------------------------------------
+* Unidad 1: Procedimientos Almacenados y Funciones UDF
+  -> fn_calcular_igv_peruano y sp_registrar_pedido_transaccional.
+* Unidad 1: Triggers y Auditoría
+  -> trg_auditar_nuevo_pedido en tabla auditoria_transacciones.
+* Unidad 1: Transacciones ACID y Concurrencia
+  -> START TRANSACTION, COMMIT, ROLLBACK y Connection Pooling multi-hilo.
+* Unidad 1: Optimización de Consultas y Seguridad DCL
+  -> EXPLAIN en vivo con índice B-Tree (fk_pedido_cliente) y roles RBAC (cajero, auditor, dba).
+* Unidad 2: Bases de Datos Distribuidas
+  -> Fragmentación horizontal (Lima vs Provincias) y protocolo Two-Phase Commit (2PC).
+* Unidad 3: Bases de Datos NoSQL y Big Data
+  -> MongoDB BSON flexible y Aggregation Framework ($group, $unwind, $match).
+
+6. GUÍA RÁPIDA DE EJECUCIÓN PARA EL EQUIPO
+--------------------------------------------------------------------------------
+1. Clonar o copiar la carpeta del proyecto:
+   c:\Users\VC-23031\PROYECTOS\marketplace_peru_bd2
+2. Iniciar el sistema completo con un solo clic:
+   Doble clic en: iniciar_sistema.bat
+3. Acceder en el navegador:
+   - Frontend: http://localhost:5173
+   - Backend Swagger: http://127.0.0.1:8000/docs
+4. Credenciales de Base de Datos locales:
+   - MySQL: localhost:3306 | user: root | pass: 270509
+   - PostgreSQL: localhost:5432 | user: postgres | pass: 270509
+   - MongoDB: localhost:27017 (o mongomock automático en memoria)
+
+7. REPARTO SUGERIDO PARA LA EXPOSICIÓN (10 MINUTOS)
+--------------------------------------------------------------------------------
+* Integrante 1 (Min 0-2): Introducción, problemática y Catálogo NoSQL (MongoDB BSON).
+* Integrante 2 (Min 2-4): Unidad 1 - Transacciones ACID, Stored Procedures y Triggers.
+* Integrante 3 (Min 4-6): Unidad 1 - Planificador EXPLAIN en vivo y Seguridad RBAC.
+* Integrante 4 (Min 6-8): Unidad 2 - Fragmentación Distribuida y Protocolo 2PC.
+* Integrante 5 (Min 8-10): Unidad 3 - Aggregation Framework y Conmutación MySQL/Postgres.
+================================================================================

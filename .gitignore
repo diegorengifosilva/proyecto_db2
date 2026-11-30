@@ -1,0 +1,22 @@
+# Node.js / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Python
+backend/__pycache__/
+backend/*/__pycache__/
+backend/*/*/__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Backups temporales pesados (mantener solo scripts)
+backups/*.sql
+backups/*.dump
+
+# VS Code / OS
+.vscode/
+.DS_Store
+Thumbs.db
