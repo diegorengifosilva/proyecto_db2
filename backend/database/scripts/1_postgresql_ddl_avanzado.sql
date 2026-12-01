@@ -26,9 +26,21 @@ CREATE TABLE IF NOT EXISTS vendedor (
     categoria VARCHAR(80) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS usuarios (
+    id SERIAL PRIMARY KEY,
+    usuario VARCHAR(60) UNIQUE NOT NULL,
+    password_hash VARCHAR(128) NOT NULL,
+    administrador BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE (1) = DBA/Admin, FALSE (0) = Cliente
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    cliente_id INT NULL REFERENCES cliente(id) ON DELETE SET NULL,
+    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    ultimo_acceso TIMESTAMP WITH TIME ZONE NULL
+);
+
 CREATE TABLE IF NOT EXISTS pedido (
     id SERIAL PRIMARY KEY,
     cliente_id INT NOT NULL REFERENCES cliente(id) ON DELETE RESTRICT,
+    usuario_id INT NULL REFERENCES usuarios(id) ON DELETE SET NULL, -- Trazabilidad de quien registró el pedido
     region VARCHAR(60) NOT NULL DEFAULT 'LIMA', -- Fragmentación Horizontal
     fecha TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     total NUMERIC(12, 2) NOT NULL CHECK (total >= 0),
@@ -136,6 +148,30 @@ AFTER INSERT ON pago
 FOR EACH ROW
 EXECUTE FUNCTION fn_trg_auditoria_pagos();
 
+-- Función disparadora para auditoría de cambios de permisos RBAC en usuarios
+CREATE OR REPLACE FUNCTION fn_trg_auditoria_usuarios()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (OLD.administrador IS DISTINCT FROM NEW.administrador) OR (OLD.activo IS DISTINCT FROM NEW.activo) THEN
+        INSERT INTO auditoria_transacciones (tabla_afectada, accion, registro_id, detalle)
+        VALUES (
+            'usuarios',
+            TG_OP,
+            NEW.id,
+            FORMAT('Cambio RBAC en @%s: administrador=%s->%s | activo=%s->%s',
+                   NEW.usuario, OLD.administrador, NEW.administrador, OLD.activo, NEW.activo)
+        );
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_auditar_cambio_usuario ON usuarios;
+CREATE TRIGGER trg_auditar_cambio_usuario
+AFTER UPDATE ON usuarios
+FOR EACH ROW
+EXECUTE FUNCTION fn_trg_auditoria_usuarios();
+
 -- 5. PROCEDIMIENTOS ALMACENADOS (Stored Procedures en PL/pgSQL)
 
 -- Procedimiento con manejo de excepciones y control transaccional
@@ -198,19 +234,27 @@ LEFT JOIN pago pg ON pg.pedido_id = p.id
 LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
 GROUP BY p.id, p.fecha, p.region, c.nombre, c.email, p.total, pg.metodo, pg.estado;
 
--- 7. ADMINISTRACIÓN DE SEGURIDAD Y ROLES (Semana 3 y 6 del Sílabo)
+-- 7. ADMINISTRACIÓN DE SEGURIDAD Y 3 ROLES NATIVOS RBAC (Semana 3 y 6 del Sílabo)
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_cajero_marketplace') THEN
-        CREATE ROLE rol_cajero_marketplace;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_dba_admin') THEN
+        CREATE ROLE rol_dba_admin;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_vendedor_catalogo') THEN
+        CREATE ROLE rol_vendedor_catalogo;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_cliente_compras') THEN
+        CREATE ROLE rol_cliente_compras;
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_auditor_seguridad') THEN
         CREATE ROLE rol_auditor_seguridad;
     END IF;
 END $$;
 
--- Concesión de privilegios según principio de menor privilegio (Least Privilege)
-GRANT SELECT, INSERT ON pedido, detalle_pedido, pago TO rol_cajero_marketplace;
-GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO rol_cajero_marketplace;
+-- Concesión de privilegios según Principio de Menor Privilegio (Least Privilege)
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO rol_dba_admin;
+GRANT SELECT ON vendedor, v_kardex_pedidos TO rol_vendedor_catalogo;
+GRANT SELECT, INSERT ON pedido, detalle_pedido, pago TO rol_cliente_compras;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO rol_cliente_compras;
 GRANT SELECT ON auditoria_transacciones, v_kardex_pedidos TO rol_auditor_seguridad;
 

@@ -15,6 +15,10 @@ env/
 # Backups temporales pesados (mantener solo scripts)
 backups/*.sql
 backups/*.dump
+backups/*.json
+
+# Archivos temporales de Microsoft Word
+~$*.docx
 
 # VS Code / OS
 .vscode/

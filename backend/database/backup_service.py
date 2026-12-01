@@ -11,15 +11,39 @@ import os
 import subprocess
 import datetime
 import logging
-from typing import Dict, Any
+import shutil
+from typing import Dict, Any, Optional
+from database.config import DatabaseConfig
 
 logger = logging.getLogger("BackupService")
 
-BACKUP_DIR = r"c:\Users\VC-23031\PROYECTOS\marketplace_peru_bd2\backups"
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+BACKUP_DIR = os.path.join(PROJECT_ROOT, "backups")
 os.makedirs(BACKUP_DIR, exist_ok=True)
 
-PG_DUMP_PATH = r"C:\Program Files\PostgreSQL\18\bin\pg_dump.exe"
-MYSQL_DUMP_PATH = r"C:\xampp\mysql\bin\mysqldump.exe"
+
+def _find_binary(binary_name: str, candidate_paths: list) -> Optional[str]:
+    found = shutil.which(binary_name)
+    if found:
+        return found
+    for path in candidate_paths:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+PG_DUMP_PATH = _find_binary("pg_dump", [
+    r"C:\Program Files\PostgreSQL\18\bin\pg_dump.exe",
+    r"C:\Program Files\PostgreSQL\17\bin\pg_dump.exe",
+    r"C:\Program Files\PostgreSQL\16\bin\pg_dump.exe",
+]) or r"C:\Program Files\PostgreSQL\18\bin\pg_dump.exe"
+
+MYSQL_DUMP_PATH = _find_binary("mysqldump", [
+    r"C:\Program Files\MariaDB 12.0\bin\mysqldump.exe",
+    r"C:\Program Files\MySQL\MySQL Server 9.4\bin\mysqldump.exe",
+    r"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe",
+    r"C:\xampp\mysql\bin\mysqldump.exe",
+]) or r"C:\Program Files\MariaDB 12.0\bin\mysqldump.exe"
 
 
 def get_estrategia_backup() -> Dict[str, Any]:
@@ -52,24 +76,60 @@ def get_estrategia_backup() -> Dict[str, Any]:
     }
 
 
-def ejecutar_backup(motor: str = "mysql") -> Dict[str, Any]:
+def ejecutar_backup(motor: str = "postgresql") -> Dict[str, Any]:
     """
-    Ejecuta un backup real y genera un archivo físico fechado en la carpeta /backups/.
+    Ejecuta un backup real y genera un archivo físico fechado en la carpeta /backups/
+    para PostgreSQL (pg_dump), MySQL/MariaDB (mysqldump) o MongoDB (EJSON/mongodump).
     """
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     motor_lower = motor.lower()
 
     try:
-        if "postgres" in motor_lower and os.path.exists(PG_DUMP_PATH):
+        if "mongo" in motor_lower:
+            import pymongo
+            from bson import json_util
+
+            archivo_salida = os.path.join(BACKUP_DIR, f"backup_mongodb_{timestamp}.json")
+            client = pymongo.MongoClient(DatabaseConfig.MONGO_URI, serverSelectionTimeoutMS=2000)
+            db = client[DatabaseConfig.MONGO_DATABASE]
+            colecciones = db.list_collection_names()
+            export_data = {
+                "database": DatabaseConfig.MONGO_DATABASE,
+                "timestamp": timestamp,
+                "collections": {}
+            }
+            total_docs = 0
+            for col_name in colecciones:
+                docs = list(db[col_name].find({}))
+                total_docs += len(docs)
+                export_data["collections"][col_name] = docs
+
+            with open(archivo_salida, "w", encoding="utf-8") as f_out:
+                f_out.write(json_util.dumps(export_data, indent=2, ensure_ascii=False))
+
+            client.close()
+            tamano_kb = round(os.path.getsize(archivo_salida) / 1024, 2)
+            return {
+                "success": True,
+                "motor": "MongoDB 9 (NoSQL)",
+                "archivo": os.path.basename(archivo_salida),
+                "ruta_absoluta": archivo_salida,
+                "tamano_kb": tamano_kb,
+                "comando_ejecutado": f"pymongo / mongodump --db {DatabaseConfig.MONGO_DATABASE} --out backups/",
+                "comando_restauracion": f"mongoimport --db {DatabaseConfig.MONGO_DATABASE} --collection productos --file {os.path.basename(archivo_salida)} --jsonArray",
+                "mensaje": f"Backup lógico EJSON de MongoDB completado ({total_docs} documentos, {tamano_kb} KB)."
+            }
+
+        elif "postgres" in motor_lower and os.path.exists(PG_DUMP_PATH):
             archivo_salida = os.path.join(BACKUP_DIR, f"backup_postgresql_{timestamp}.sql")
             env = os.environ.copy()
-            env["PGPASSWORD"] = "270509"
+            env["PGPASSWORD"] = DatabaseConfig.POSTGRES_PASSWORD
             cmd = [
                 PG_DUMP_PATH,
-                "-h", "127.0.0.1",
-                "-p", "5432",
-                "-U", "postgres",
-                "-d", "marketplace_peru_db",
+                "-h", DatabaseConfig.POSTGRES_HOST,
+                "-p", str(DatabaseConfig.POSTGRES_PORT),
+                "-U", DatabaseConfig.POSTGRES_USER,
+                "-d", DatabaseConfig.POSTGRES_DATABASE,
                 "--clean",
                 "--if-exists",
                 "-f", archivo_salida
@@ -82,7 +142,8 @@ def ejecutar_backup(motor: str = "mysql") -> Dict[str, Any]:
                 "archivo": os.path.basename(archivo_salida),
                 "ruta_absoluta": archivo_salida,
                 "tamano_kb": tamano_kb,
-                "comando_ejecutado": "pg_dump -h 127.0.0.1 -p 5432 -U postgres -d marketplace_peru_db --clean -f ...",
+                "comando_ejecutado": f"pg_dump -h {DatabaseConfig.POSTGRES_HOST} -p {DatabaseConfig.POSTGRES_PORT} -U {DatabaseConfig.POSTGRES_USER} -d {DatabaseConfig.POSTGRES_DATABASE} --clean -f {os.path.basename(archivo_salida)}",
+                "comando_restauracion": f"psql -h {DatabaseConfig.POSTGRES_HOST} -p {DatabaseConfig.POSTGRES_PORT} -U {DatabaseConfig.POSTGRES_USER} -d {DatabaseConfig.POSTGRES_DATABASE} -f backups\\{os.path.basename(archivo_salida)}",
                 "mensaje": f"Backup lógico de PostgreSQL completado con éxito ({tamano_kb} KB)."
             }
 
@@ -90,25 +151,27 @@ def ejecutar_backup(motor: str = "mysql") -> Dict[str, Any]:
             archivo_salida = os.path.join(BACKUP_DIR, f"backup_mysql_{timestamp}.sql")
             cmd = [
                 MYSQL_DUMP_PATH,
-                "-h", "127.0.0.1",
-                "-P", "3306",
-                "-u", "root",
-                "--password=270509",
+                "-h", DatabaseConfig.MYSQL_HOST,
+                "-P", str(DatabaseConfig.MYSQL_PORT),
+                "-u", DatabaseConfig.MYSQL_USER,
+                f"--password={DatabaseConfig.MYSQL_PASSWORD}",
+                "--single-transaction",
                 "--routines",
                 "--triggers",
-                "marketplace_peru_db"
+                DatabaseConfig.MYSQL_DATABASE
             ]
             with open(archivo_salida, "w", encoding="utf-8") as f_out:
                 subprocess.run(cmd, stdout=f_out, check=True)
             tamano_kb = round(os.path.getsize(archivo_salida) / 1024, 2)
             return {
                 "success": True,
-                "motor": "MySQL 9.4",
+                "motor": "MySQL / MariaDB",
                 "archivo": os.path.basename(archivo_salida),
                 "ruta_absoluta": archivo_salida,
                 "tamano_kb": tamano_kb,
-                "comando_ejecutado": "mysqldump -h 127.0.0.1 -P 3306 -u root --routines --triggers marketplace_peru_db > ...",
-                "mensaje": f"Backup lógico de MySQL completado con éxito ({tamano_kb} KB)."
+                "comando_ejecutado": f"mysqldump -h {DatabaseConfig.MYSQL_HOST} -P {DatabaseConfig.MYSQL_PORT} -u {DatabaseConfig.MYSQL_USER} --single-transaction --routines --triggers {DatabaseConfig.MYSQL_DATABASE} > {os.path.basename(archivo_salida)}",
+                "comando_restauracion": f"mysql -h {DatabaseConfig.MYSQL_HOST} -P {DatabaseConfig.MYSQL_PORT} -u {DatabaseConfig.MYSQL_USER} -p {DatabaseConfig.MYSQL_DATABASE} < backups\\{os.path.basename(archivo_salida)}",
+                "mensaje": f"Backup lógico de MySQL/MariaDB completado con éxito ({tamano_kb} KB)."
             }
         else:
             # Fallback en caso de no encontrar el binario

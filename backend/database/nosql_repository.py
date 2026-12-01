@@ -106,7 +106,7 @@ class MongoCatalogRepository:
                 "stock": 12,
                 "vendedor_ruc": "20601234567",
                 "vendedor_razon_social": "TechStore Perú S.A.C.",
-                "imagen_url": "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/laptop-legion.jpg",
                 "especificaciones": {
                     "procesador": "AMD Ryzen 7 7745HX (8C/16T, hasta 5.1GHz)",
                     "memoria_ram_gb": 16,
@@ -130,7 +130,7 @@ class MongoCatalogRepository:
                 "stock": 25,
                 "vendedor_ruc": "20601234567",
                 "vendedor_razon_social": "TechStore Perú S.A.C.",
-                "imagen_url": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/smartphone-redmi.jpg",
                 "especificaciones": {
                     "pantalla": "6.67 AMOLED CrystalRes 1.5K 120Hz",
                     "procesador": "Snapdragon 7s Gen 2",
@@ -153,7 +153,7 @@ class MongoCatalogRepository:
                 "stock": 60,
                 "vendedor_ruc": "20509876543",
                 "vendedor_razon_social": "Textiles Andinos Moda E.I.R.L.",
-                "imagen_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/polo-pima.jpg",
                 "especificaciones": {
                     "composicion": "100% Algodón Pima Peruano Peinado",
                     "tallas_disponibles": ["S", "M", "L", "XL"],
@@ -175,7 +175,7 @@ class MongoCatalogRepository:
                 "stock": 18,
                 "vendedor_ruc": "20509876543",
                 "vendedor_razon_social": "Textiles Andinos Moda E.I.R.L.",
-                "imagen_url": "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/chompa-alpaca.jpg",
                 "especificaciones": {
                     "fibra": "100% Baby Alpaca Certificada (21.5 a 22.5 micras)",
                     "tallas_disponibles": ["M", "L", "XL"],
@@ -195,7 +195,7 @@ class MongoCatalogRepository:
                 "stock": 40,
                 "vendedor_ruc": "20451239871",
                 "vendedor_razon_social": "Cooperativa Cafetalera Selva Central",
-                "imagen_url": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/cafe-chanchamayo.jpg",
                 "especificaciones": {
                     "region_origen": "Chanchamayo, Junín, Perú",
                     "altitud_cultivo_msnm": 1680,
@@ -218,7 +218,7 @@ class MongoCatalogRepository:
                 "stock": 80,
                 "vendedor_ruc": "20451239871",
                 "vendedor_razon_social": "Cooperativa Cafetalera Selva Central",
-                "imagen_url": "https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/chocolate-chuncho.jpg",
                 "especificaciones": {
                     "porcentaje_cacao": "70% Cacao Nativo Chuncho",
                     "origen": "Quillabamba, La Convención - Cusco",
@@ -239,7 +239,7 @@ class MongoCatalogRepository:
                 "stock": 18,
                 "vendedor_ruc": "20601234567",
                 "vendedor_razon_social": "TechStore Perú S.A.C.",
-                "imagen_url": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/freidora-aire.jpg",
                 "especificaciones": {
                     "capacidad_litros": 4.5,
                     "potencia_watts": 1500,
@@ -261,7 +261,7 @@ class MongoCatalogRepository:
                 "stock": 15,
                 "vendedor_ruc": "20509876543",
                 "vendedor_razon_social": "Textiles Andinos Moda E.I.R.L.",
-                "imagen_url": "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=600&q=80",
+                "imagen_url": "/images/productos/torito-pucara.jpg",
                 "especificaciones": {
                     "comunidad_artesanal": "Pucará, Provincia de Lampa, Puno - Perú",
                     "material": "Arcilla fina cocida y esmaltada al horno",
@@ -271,6 +271,157 @@ class MongoCatalogRepository:
                     "simbolismo_andino": "Guardián de tejados y umbrales contra malas energías"
                 },
                 "etiquetas": ["artesania", "puno", "torito", "decoracion"]
+            },
+            # 9. Tecnología - Monitor Curvo UltraWide
+            {
+                "codigo": "PROD-TEC-003",
+                "nombre": "Monitor Gamer LG UltraGear 27\" QHD 180Hz",
+                "descripcion": "Panel IPS Nano de 1ms con compatibilidad G-Sync y FreeSync para desarrollo, diseño y gaming competitivo.",
+                "categoria": "Tecnología",
+                "precio": 1149.00,
+                "moneda": "PEN",
+                "stock": 14,
+                "vendedor_ruc": "20601234567",
+                "vendedor_razon_social": "TechStore Perú S.A.C.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "tamano_pulgadas": 27,
+                    "resolucion": "2560x1440 (QHD)",
+                    "tasa_refresco_hz": 180,
+                    "tiempo_respuesta_ms": 1,
+                    "panel": "IPS HDR10",
+                    "puertos": ["2x HDMI 2.0", "1x DisplayPort 1.4"],
+                    "garantia_meses": 24
+                },
+                "etiquetas": ["monitor", "gaming", "qhd", "tecnologia"]
+            },
+            # 10. Moda y Textil - Poncho Andino de Alpaca
+            {
+                "codigo": "PROD-MOD-003",
+                "nombre": "Poncho Artesanal de Alpaca Cusco Diseño Geométrico",
+                "descripcion": "Prenda tejida en telar tradicional cusqueño con fibra natural de alpaca y tintes vegetales de la región.",
+                "categoria": "Moda y Textil",
+                "precio": 265.00,
+                "moneda": "PEN",
+                "stock": 22,
+                "vendedor_ruc": "20509876543",
+                "vendedor_razon_social": "Textiles Andinos Moda E.I.R.L.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "fibra": "85% Alpaca Andina, 15% Lana Ovina",
+                    "tallas_disponibles": ["S", "M", "L"],
+                    "colores_disponibles": ["Rojo Cochinilla", "Terracota", "Azul Índigo"],
+                    "origen": "Chinchero, Cusco - Perú",
+                    "lavado": "En seco o a mano con agua fría"
+                },
+                "etiquetas": ["poncho", "alpaca", "cusco", "moda"]
+            },
+            # 11. Alimentos Gourmet - Quinua Orgánica Real
+            {
+                "codigo": "PROD-ALI-003",
+                "nombre": "Quinua Tricolor Orgánica Certificada del Altiplano (1 Kg)",
+                "descripcion": "Mezcla de quinua blanca, roja y negra libre de saponina, cultivada por familias agricultoras de Puno.",
+                "categoria": "Alimentos y Gourmet",
+                "precio": 28.90,
+                "moneda": "PEN",
+                "stock": 95,
+                "vendedor_ruc": "20451239871",
+                "vendedor_razon_social": "Cooperativa Cafetalera Selva Central",
+                "imagen_url": "",
+                "especificaciones": {
+                    "region_origen": "Altiplano de Puno, Perú",
+                    "altitud_cultivo_msnm": 3850,
+                    "variedades": ["Blanca Real", "Pasankalla Roja", "Collana Negra"],
+                    "peso_neto_gramos": 1000,
+                    "proteina_por_100g": "14.2g",
+                    "certificacion": "Orgánico USDA / SENASA Perú"
+                },
+                "etiquetas": ["quinua", "superfood", "puno", "organico"]
+            },
+            # 12. Hogar y Electrodomésticos - Cafetera Espresso
+            {
+                "codigo": "PROD-HOG-002",
+                "nombre": "Cafetera Espresso Oster PrimaLatte 15 Bares",
+                "descripcion": "Prepara espresso, cappuccino y latte con espumador automático de leche compatible con café molido peruano.",
+                "categoria": "Hogar y Electrodomésticos",
+                "precio": 689.00,
+                "moneda": "PEN",
+                "stock": 11,
+                "vendedor_ruc": "20601234567",
+                "vendedor_razon_social": "TechStore Perú S.A.C.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "presion_bares": 15,
+                    "capacidad_agua_litros": 1.5,
+                    "potencia_watts": 1050,
+                    "espumador_leche": True,
+                    "voltaje": "220V / 60Hz (Enchufe Perú)",
+                    "garantia_meses": 12
+                },
+                "etiquetas": ["cafetera", "espresso", "cocina", "hogar"]
+            },
+            # 13. Hogar y Electrodomésticos - Olla Arrocera Multifunción
+            {
+                "codigo": "PROD-HOG-003",
+                "nombre": "Olla Multifunción Eléctrica a Presión 6L 10-en-1",
+                "descripcion": "Cocina menestras, arroz, guisos y sopas en la mitad de tiempo con olla interna de acero inoxidable y 9 niveles de seguridad.",
+                "categoria": "Hogar y Electrodomésticos",
+                "precio": 379.00,
+                "moneda": "PEN",
+                "stock": 19,
+                "vendedor_ruc": "20601234567",
+                "vendedor_razon_social": "TechStore Perú S.A.C.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "capacidad_litros": 6.0,
+                    "programas_coccion": 10,
+                    "potencia_watts": 1000,
+                    "material_olla": "Acero inoxidable 304 grado alimentario",
+                    "temporizador_diferido_horas": 24
+                },
+                "etiquetas": ["olla", "cocina", "electrohogar", "presion"]
+            },
+            # 14. Artesanías y Cultura - Retablo Ayacuchano
+            {
+                "codigo": "PROD-ART-002",
+                "nombre": "Retablo Ayacuchano Tradicional Doble Nivel Hecho a Mano",
+                "descripcion": "Caja de madera de cedro con figuras modeladas en pasta de papa y yeso representando danzas costumbristas de Ayacucho.",
+                "categoria": "Artesanías y Cultura",
+                "precio": 210.00,
+                "moneda": "PEN",
+                "stock": 9,
+                "vendedor_ruc": "20311223344",
+                "vendedor_razon_social": "Artesanías y Cerámica Pucará E.I.R.L.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "comunidad_artesanal": "Barrio de Santa Ana, Huamanga - Ayacucho",
+                    "material_caja": "Madera de cedro pintada a mano",
+                    "material_figuras": "Pasta de papa cocida y yeso mineral",
+                    "dimensiones_cm": {"alto": 28, "ancho": 20, "fondo": 9},
+                    "pieza_numerada": True
+                },
+                "etiquetas": ["retablo", "ayacucho", "artesania", "cultura"]
+            },
+            # 15. Artesanías y Cultura - Mate Burilado de Huancayo
+            {
+                "codigo": "PROD-ART-003",
+                "nombre": "Mate Burilado de Cochas Grande (Calabaza Tallada)",
+                "descripcion": "Obra maestra tallada con buril sobre calabaza seca narrando cosechas y fiestas del Valle del Mantaro.",
+                "categoria": "Artesanías y Cultura",
+                "precio": 95.00,
+                "moneda": "PEN",
+                "stock": 16,
+                "vendedor_ruc": "20311223344",
+                "vendedor_razon_social": "Artesanías y Cerámica Pucará E.I.R.L.",
+                "imagen_url": "",
+                "especificaciones": {
+                    "comunidad_artesanal": "Cochas Grande, Huancayo - Junín",
+                    "tecnica": "Burilado tradicional a fuego y fondo quemado",
+                    "diametro_cm": 15,
+                    "horas_elaboracion": 18,
+                    "patrimonio_cultural": "Declarado Patrimonio Cultural de la Nación"
+                },
+                "etiquetas": ["mate", "huancayo", "junin", "artesania"]
             }
         ]
 

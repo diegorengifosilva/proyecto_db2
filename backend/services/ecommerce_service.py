@@ -103,6 +103,12 @@ class EcommerceService:
     def registrar_cliente(self, nombre: str, email: str, telefono: str, region: str = "LIMA") -> int:
         return self.relational_adapter.create_cliente(nombre, email, telefono, region)
 
+    def autenticar_usuario(self, usuario: str, password: str) -> Optional[Dict[str, Any]]:
+        return self.relational_adapter.authenticate_usuario(usuario, password)
+
+    def listar_usuarios(self) -> List[Dict[str, Any]]:
+        return self.relational_adapter.get_usuarios()
+
     # =========================================================================
     # UNIDAD 1: TRANSACCIÓN ACID
     # =========================================================================
@@ -111,7 +117,8 @@ class EcommerceService:
         cliente_id: int,
         items_solicitados: List[Dict[str, Any]],
         metodo_pago: str,
-        simular_fallo: bool = False
+        simular_fallo: bool = False,
+        usuario_id: Optional[int] = None
     ) -> Dict[str, Any]:
         metodos_validos = ["YAPE", "PLIN", "TARJETA_CREDITO_DEBITO", "TRANSFERENCIA_BCP", "PAGO_EFECTIVO"]
         metodo_upper = metodo_pago.upper()
@@ -168,7 +175,8 @@ class EcommerceService:
             items=items_validados,
             metodo_pago=metodo_upper,
             monto_pago=total_general,
-            simular_fallo_en_pago=simular_fallo
+            simular_fallo_en_pago=simular_fallo,
+            usuario_id=usuario_id
         )
 
         # 4. Compensación si falló la transacción SQL

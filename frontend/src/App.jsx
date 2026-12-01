@@ -7,8 +7,9 @@ import ArchitectureExplanation from './components/ArchitectureExplanation';
 import DatabaseIIHub from './components/DatabaseIIHub';
 import CheckoutModal from './components/CheckoutModal';
 import NewProductModal from './components/NewProductModal';
+import LoginPage from './components/LoginPage';
 import api from './services/api';
-import { Layers, Database, ShieldCheck, Cpu, RefreshCw, AlertCircle } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('catalogo');
@@ -17,6 +18,18 @@ export default function App() {
   const [categoriaActiva, setCategoriaActiva] = useState('TODAS');
   const [clientes, setClientes] = useState([]);
   const [vendedores, setVendedores] = useState([]);
+
+  // Sesión obligatoria validada contra la tabla relacional 'usuarios'
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('qhatu_user_session');
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      return parsed && parsed.id && parsed.usuario ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
 
   // Carrito de compras
   const [cart, setCart] = useState(() => {
@@ -32,16 +45,34 @@ export default function App() {
   const [isNewProductOpen, setIsNewProductOpen] = useState(false);
   const [isSwitchingEngine, setIsSwitchingEngine] = useState(false);
   const [alertMessage, setAlertMessage] = useState(null);
+  const [pendingTerminalQuery, setPendingTerminalQuery] = useState(null);
 
-  // Perfil / Rol de usuario activo (RBAC: 'admin' | 'cliente')
-  const [userRole, setUserRole] = useState('admin');
+  const handleOpenInTerminal = (queryConfig) => {
+    setPendingTerminalQuery({ ...queryConfig, _ts: Date.now() });
+    setActiveTab('bd2-hub');
+  };
+
+  const userRole = currentUser?.role || 'cliente';
+  const isAdmin = Boolean(currentUser?.administrador) || userRole === 'admin';
+  const isVendedor = !isAdmin && userRole === 'vendedor';
+
+  // Sincronizar sesión y headers X-User-Role / X-User-Id con el Backend
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('qhatu_user_session', JSON.stringify(currentUser));
+      api.setAuthContext(currentUser.role, currentUser.id);
+    } else {
+      localStorage.removeItem('qhatu_user_session');
+      api.setAuthContext('cliente', null);
+    }
+  }, [currentUser]);
 
   // Guardar carrito
   useEffect(() => {
     localStorage.setItem('qhatu_cart', JSON.stringify(cart));
   }, [cart]);
 
-  // Carga inicial
+  // Carga inicial cuando el usuario ya inició sesión
   const loadInitialData = async () => {
     try {
       const [statusData, prodsData, clientsData, vendorsData] = await Promise.all([
@@ -55,14 +86,41 @@ export default function App() {
       setClientes(clientsData);
       setVendedores(vendorsData);
     } catch (err) {
-      console.error("Error cargando datos:", err);
-      showAlert("Asegúrate de que la API de Python esté ejecutándose en el puerto 8000.", "error");
+      console.error('Error cargando datos:', err);
+      showAlert('Asegúrate de que la API de Python esté ejecutándose en el puerto 8000.', 'error');
     }
   };
 
   useEffect(() => {
-    loadInitialData();
-  }, []);
+    if (currentUser) {
+      api.setAuthContext(currentUser.role, currentUser.id);
+      loadInitialData();
+    }
+  }, [currentUser?.id, currentUser?.role]);
+
+  const handleLoginSuccess = (user) => {
+    api.setAuthContext(user.role, user.id);
+    setCurrentUser(user);
+    setActiveTab('catalogo');
+    showAlert(
+      user.administrador
+        ? `Bienvenido @${user.usuario} — Sesión Administrador (DBA)`
+        : user.role === 'vendedor'
+        ? `Bienvenido @${user.usuario} — Portal Vendedor (${user.vendedor?.razon_social || user.nombre})`
+        : `Bienvenido ${user.nombre} (@${user.usuario} · ${user.region || 'LIMA'})`,
+      'success'
+    );
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCart([]);
+    setActiveTab('catalogo');
+    setIsCartOpen(false);
+    setIsNewProductOpen(false);
+    localStorage.removeItem('qhatu_user_session');
+    localStorage.removeItem('qhatu_cart');
+  };
 
   // Filtrar productos por categoría
   const handleCategoryChange = async (cat) => {
@@ -71,30 +129,33 @@ export default function App() {
       const prods = await api.getProductos(cat);
       setProductos(prods);
     } catch (err) {
-      console.error("Error filtrando categoría:", err);
+      console.error('Error filtrando categoría:', err);
     }
   };
 
-  // Alternar Motor Relacional
+  // Alternar Motor Relacional (Solo DBA)
   const handleSwitchEngine = async (engineName) => {
+    if (!isAdmin) return;
     if (systemStatus?.active_engine?.toLowerCase() === engineName.toLowerCase()) return;
 
     setIsSwitchingEngine(true);
     try {
       const res = await api.switchEngine(engineName);
       setSystemStatus((prev) => ({ ...prev, active_engine: res.active_engine }));
-      showAlert(`Motor Relacional alternado con éxito a ${res.active_engine}`, "success");
-      // Recargar clientes y pedidos
+      showAlert(`Motor Relacional alternado con éxito a ${res.active_engine}`, 'success');
       const clientsData = await api.getClientes();
       setClientes(clientsData);
     } catch (err) {
-      showAlert("Error al alternar motor relacional: " + err.message, "error");
+      showAlert(
+        'Error al alternar motor relacional: ' + (err.response?.data?.detail || err.message),
+        'error'
+      );
     } finally {
       setIsSwitchingEngine(false);
     }
   };
 
-  const showAlert = (message, type = "info") => {
+  const showAlert = (message, type = 'info') => {
     setAlertMessage({ message, type });
     setTimeout(() => setAlertMessage(null), 4000);
   };
@@ -138,8 +199,10 @@ export default function App() {
   };
 
   const handleCheckoutProcess = async (payload) => {
-    const res = await api.crearPedidoACID(payload);
-    // Refrescar productos y estatus
+    const res = await api.crearPedidoACID({
+      ...payload,
+      usuario_id: currentUser?.id || null,
+    });
     const prods = await api.getProductos(categoriaActiva);
     setProductos(prods);
     const status = await api.getStatus();
@@ -148,14 +211,20 @@ export default function App() {
   };
 
   const handleReseed = async () => {
+    if (!isAdmin) return;
     try {
       await api.reseedDatabase();
       loadInitialData();
-      showAlert("Bases de datos reiniciadas con datos de prueba académicos.", "success");
+      showAlert('Bases de datos reiniciadas con datos de prueba académicos.', 'success');
     } catch (err) {
-      showAlert("Error al reiniciar BD: " + err.message, "error");
+      showAlert('Error al reiniciar BD: ' + (err.response?.data?.detail || err.message), 'error');
     }
   };
+
+  // PANTALLA DE LOGIN PREVIA AL SISTEMA
+  if (!currentUser) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
 
   const totalCartItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -163,20 +232,26 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between selection:bg-red-500 selection:text-white">
       {/* Toast Alert Flotante */}
       {alertMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-5 duration-200">
-          <div className={`p-4 rounded-2xl shadow-xl border flex items-center space-x-3 text-xs font-bold ${
-            alertMessage.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-800'
-              : 'bg-slate-900 border-slate-800 text-white'
-          }`}>
-            <AlertCircle className={`w-4 h-4 ${alertMessage.type === 'error' ? 'text-rose-500' : 'text-emerald-400'}`} />
+        <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-50">
+          <div
+            className={`p-3.5 sm:p-4 rounded-2xl shadow-xl border flex items-center gap-3 text-xs font-bold max-w-md ml-auto ${
+              alertMessage.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-slate-900 border-slate-800 text-white'
+            }`}
+          >
+            <AlertCircle
+              className={`w-4 h-4 shrink-0 ${
+                alertMessage.type === 'error' ? 'text-rose-500' : 'text-emerald-400'
+              }`}
+            />
             <span>{alertMessage.message}</span>
           </div>
         </div>
       )}
 
       <div>
-        {/* Barra de Navegación Superior */}
+        {/* Barra de Navegación Superior Responsiva */}
         <Navbar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -185,13 +260,12 @@ export default function App() {
           systemStatus={systemStatus}
           onSwitchEngine={handleSwitchEngine}
           isSwitching={isSwitchingEngine}
-          onReseed={handleReseed}
-          userRole={userRole}
-          setUserRole={setUserRole}
+          currentUser={currentUser}
+          onLogout={handleLogout}
         />
 
         {/* Contenido Principal */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-8 py-5 sm:py-8">
           {activeTab === 'catalogo' && (
             <CatalogView
               productos={productos}
@@ -200,25 +274,27 @@ export default function App() {
               onAddToCart={handleAddToCart}
               onOpenNuevoProducto={() => setIsNewProductOpen(true)}
               systemStatus={systemStatus}
-              userRole={userRole}
+              currentUser={currentUser}
+              onOpenInTerminal={handleOpenInTerminal}
             />
           )}
 
-          {activeTab === 'bd2-hub' && (
+          {activeTab === 'bd2-hub' && isAdmin && (
             <DatabaseIIHub
               activeEngine={systemStatus?.active_engine || 'MySQL'}
               onRefreshAll={loadInitialData}
+              pendingTerminalQuery={pendingTerminalQuery}
             />
           )}
 
           {activeTab === 'pedidos' && (
             <OrdersView
               activeEngine={systemStatus?.active_engine || 'MySQL'}
-              onRefresh={loadInitialData}
+              currentUser={currentUser}
             />
           )}
 
-          {activeTab === 'acid-demo' && (
+          {activeTab === 'acid-demo' && isAdmin && (
             <AcidDemoModal
               activeEngine={systemStatus?.active_engine || 'MySQL'}
               onSwitchEngine={handleSwitchEngine}
@@ -228,9 +304,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'arquitectura' && (
-            <ArchitectureExplanation />
-          )}
+          {activeTab === 'arquitectura' && isAdmin && <ArchitectureExplanation />}
         </main>
       </div>
 
@@ -245,42 +319,57 @@ export default function App() {
         clientes={clientes}
         activeEngine={systemStatus?.active_engine || 'MySQL'}
         onProcessCheckout={handleCheckoutProcess}
+        currentUser={currentUser}
       />
 
-      {/* Modal de Nuevo Producto Flexible */}
-      <NewProductModal
-        isOpen={isNewProductOpen}
-        onClose={() => setIsNewProductOpen(false)}
-        vendedores={vendedores}
-        onProductCreated={() => {
-          showAlert("Producto guardado exitosamente en MongoDB.", "success");
-          handleCategoryChange(categoriaActiva);
-        }}
-      />
+      {/* Modal de Nuevo Producto Flexible (Admin o Vendedor) */}
+      {(isAdmin || isVendedor) && (
+        <NewProductModal
+          isOpen={isNewProductOpen}
+          onClose={() => setIsNewProductOpen(false)}
+          vendedores={vendedores}
+          currentUser={currentUser}
+          onProductCreated={() => {
+            showAlert('Producto guardado exitosamente en MongoDB.', 'success');
+            handleCategoryChange(categoriaActiva);
+          }}
+        />
+      )}
 
-      {/* Pie de Página Académico */}
-      <footer className="mt-16 bg-white border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 space-y-2">
-          <div className="flex items-center justify-center space-x-2 font-bold text-slate-700">
-            <span>Curso: Base de Datos II (Universidad)</span>
-            <span>•</span>
-            <span>Modalidad A: E-commerce / Marketplace Peruano</span>
-          </div>
-          <p className="text-slate-400">
-            Arquitectura Políglota: MySQL 9.4 + PostgreSQL 18 (Patrón Adaptador ACID) + MongoDB (Patrón Repositorio Documental)
-          </p>
-          <div className="pt-2">
-            <button
-              onClick={handleReseed}
-              className="text-[11px] font-bold text-slate-400 hover:text-red-600 transition-colors inline-flex items-center space-x-1"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>Reinicializar Datos de Prueba (Seed)</span>
-            </button>
-          </div>
+      {/* Pie de Página */}
+      <footer className="mt-12 sm:mt-16 bg-white border-t border-slate-200 py-6 sm:py-8 text-center text-xs text-slate-500 px-4">
+        <div className="max-w-7xl mx-auto space-y-2">
+          {isAdmin ? (
+            <>
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-bold text-slate-700">
+                <span>Curso: Base de Datos II (UTP)</span>
+                <span className="hidden sm:inline">•</span>
+                <span>Modalidad A: QhatuPerú Marketplace Políglota</span>
+              </div>
+              <p className="text-slate-400">
+                Arquitectura Políglota: MariaDB/MySQL + PostgreSQL 18 (Adaptador ACID) + MongoDB 9 (Repositorio BSON)
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleReseed}
+                  className="text-[11px] font-bold text-slate-400 hover:text-red-600 transition-colors inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Reinicializar Datos de Prueba (Seed DBA)</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-1">
+              <div className="font-bold text-slate-700">QhatuPerú • Marketplace Peruano</div>
+              <p className="text-slate-400">
+                Envíos a Lima y provincias · Pagos seguros con Yape, Plin y tarjetas
+              </p>
+            </div>
+          )}
         </div>
       </footer>
     </div>
   );
 }
-

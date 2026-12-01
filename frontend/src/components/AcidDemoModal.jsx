@@ -130,28 +130,33 @@ export default function AcidDemoModal({ activeEngine, onSwitchEngine, clientes, 
         </p>
 
         {/* Selector de Motor */}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <span className="text-xs font-bold text-slate-400">Probar en:</span>
-          <button
-            onClick={() => onSwitchEngine('mysql')}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              activeEngine === 'MySQL'
-                ? 'bg-amber-500 text-white shadow-md shadow-amber-500/30 ring-2 ring-amber-400'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            MySQL (InnoDB)
-          </button>
-          <button
-            onClick={() => onSwitchEngine('postgresql')}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              activeEngine === 'PostgreSQL'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 ring-2 ring-blue-400'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            PostgreSQL (SERIAL / RETURNING)
-          </button>
+        <div className="mt-5 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-bold text-slate-400">Ejecutar simulación solo en:</span>
+            <button
+              onClick={() => onSwitchEngine('mysql')}
+              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeEngine === 'MySQL'
+                  ? 'bg-amber-500 text-white shadow-md shadow-amber-500/30 ring-2 ring-amber-400'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              MySQL (InnoDB)
+            </button>
+            <button
+              onClick={() => onSwitchEngine('postgresql')}
+              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeEngine === 'PostgreSQL'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 ring-2 ring-blue-400'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              PostgreSQL (SERIAL / RETURNING)
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            Son 3 simuladores reales en vivo: <strong>COMMIT</strong> (compra completa), <strong>ROLLBACK</strong> (fallo de pago con reversión total) y <strong>Concurrencia</strong> (2 clientes por la última unidad). Corre únicamente en el motor seleccionado para demostrar portabilidad ACID.
+          </p>
         </div>
       </div>
 

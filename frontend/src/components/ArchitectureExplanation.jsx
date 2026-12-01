@@ -88,6 +88,65 @@ export default function ArchitectureExplanation() {
         </div>
       </div>
 
+      {/* Ventajas clave de cada motor (Guía directa para sustentación) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="bg-white rounded-3xl p-5 border-2 border-blue-100 shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-blue-700 uppercase">PostgreSQL 18</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">Recomendado Prod.</span>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Motor relacional principal por su cumplimiento estricto del estándar SQL, control MVCC avanzado y funciones tributarias PL/pgSQL.
+          </p>
+          <ul className="text-[11px] text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>WAL & PITR:</strong> recuperación al segundo exacto (RPO &lt; 5 min).</li>
+            <li><strong>Roles DCL granulares:</strong> <code>rol_dba_admin</code>, <code>rol_vendedor_catalogo</code>, <code>rol_cliente_compras</code>.</li>
+            <li><strong>EXPLAIN ANALYZE:</strong> medición real de buffers y tiempo en ms.</li>
+          </ul>
+        </div>
+
+        <div className="bg-white rounded-3xl p-5 border-2 border-amber-100 shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-amber-700 uppercase">MySQL / MariaDB</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold">Alternativo Dual</span>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Motor InnoDB ligero de altísima velocidad para lecturas y transacciones web, integrado mediante el Patrón Adaptador.
+          </p>
+          <ul className="text-[11px] text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>InnoDB ACID:</strong> bloqueo a nivel de fila y backups sin corte (<code>--single-transaction</code>).</li>
+            <li><strong>Connection Pool nativo:</strong> concurrencia limpia sin <em>Commands out of sync</em>.</li>
+            <li><strong>Ecosistema masivo:</strong> ideal para portabilidad en nube y servidores compartidos.</li>
+          </ul>
+        </div>
+
+        <div className="bg-white rounded-3xl p-5 border-2 border-emerald-100 shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-emerald-700 uppercase">MongoDB 9 (NoSQL)</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">Catálogo BSON</span>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Almacena el catálogo de 15+ productos con atributos heterogéneos sin columnas nulas ni alteraciones de esquema (<code>ALTER TABLE</code>).
+          </p>
+          <ul className="text-[11px] text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Aggregation Framework:</strong> <code>$group</code>, <code>$unwind</code> y <code>$match</code> dentro del motor.</li>
+            <li><strong>Stock atómico CAS:</strong> <code>$gte</code> + <code>$inc</code> evita sobreventas.</li>
+            <li><strong>Referencias ligeras:</strong> guarda <code>imagen_url</code> sin inflar la BD con BLOBs.</li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Justificación ejecutiva: ¿Por qué 2 motores SQL sin afectar el rendimiento? */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-md space-y-2.5">
+        <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-400">
+          <ShieldCheck className="w-4 h-4" />
+          <span>Pregunta Clave del Jurado: ¿Por qué soportar MySQL y PostgreSQL? ¿No lo hace más lento?</span>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          <strong>No afecta el rendimiento</strong> porque en cada transacción se ejecuta <strong>únicamente 1 motor SQL activo</strong> (nunca escribe en ambos a la vez en producción). El objetivo arquitectónico de soportar ambos mediante el <strong>Patrón Adaptador</strong> es eliminar el <strong>Vendor Lock-in</strong> (dependencia de un solo proveedor): si la empresa decide migrar de MySQL a PostgreSQL (o viceversa) por licencias, soporte o escalabilidad, cambia el adaptador sin reescribir la lógica de negocio. Para producción empresarial recomendamos <strong>PostgreSQL 18</strong> como motor principal.
+        </p>
+      </div>
+
       {/* Matriz Técnica: Manejo de Sintaxis entre Motores Relacionales */}
       <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center space-x-2.5">

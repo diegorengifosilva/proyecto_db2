@@ -24,14 +24,28 @@ CREATE TABLE IF NOT EXISTS vendedor (
     categoria VARCHAR(80) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario VARCHAR(60) UNIQUE NOT NULL,
+    password_hash VARCHAR(128) NOT NULL,
+    administrador TINYINT(1) NOT NULL DEFAULT 0, -- 1 = Administrador (DBA), 0 = Cliente
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    cliente_id INT NULL,
+    fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP,
+    ultimo_acceso DATETIME NULL,
+    CONSTRAINT fk_usuario_cliente FOREIGN KEY (cliente_id) REFERENCES cliente(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS pedido (
     id INT AUTO_INCREMENT PRIMARY KEY,
     cliente_id INT NOT NULL,
+    usuario_id INT NULL,
     region VARCHAR(60) NOT NULL DEFAULT 'LIMA',
     fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
     total DECIMAL(12, 2) NOT NULL,
     estado VARCHAR(40) NOT NULL DEFAULT 'PENDIENTE',
-    CONSTRAINT fk_pedido_cliente FOREIGN KEY (cliente_id) REFERENCES cliente(id) ON DELETE RESTRICT
+    CONSTRAINT fk_pedido_cliente FOREIGN KEY (cliente_id) REFERENCES cliente(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_pedido_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS detalle_pedido (
@@ -96,6 +110,23 @@ BEGIN
         USER(),
         CONCAT('Pago registrado vía ', NEW.metodo, ' por monto de S/ ', NEW.monto, ' para Pedido ID ', NEW.pedido_id)
     );
+END$$
+
+DROP TRIGGER IF EXISTS trg_auditar_cambio_usuario_mysql$$
+CREATE TRIGGER trg_auditar_cambio_usuario_mysql
+AFTER UPDATE ON usuarios
+FOR EACH ROW
+BEGIN
+    IF OLD.administrador <> NEW.administrador OR OLD.activo <> NEW.activo THEN
+        INSERT INTO auditoria_transacciones (tabla_afectada, accion, registro_id, usuario_db, detalle)
+        VALUES (
+            'usuarios',
+            'UPDATE',
+            NEW.id,
+            USER(),
+            CONCAT('Cambio RBAC en @', NEW.usuario, ': administrador=', OLD.administrador, '->', NEW.administrador, ' | activo=', OLD.activo, '->', NEW.activo)
+        );
+    END IF;
 END$$
 
 -- 3. PROCEDIMIENTO ALMACENADO CON CONTROL TRANSACCIONAL (MySQL)
